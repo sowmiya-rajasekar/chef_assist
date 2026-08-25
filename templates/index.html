@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Chef Assistant AI 🍳</title>
+
+<!-- Markdown rendering -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/marked/9.1.6/marked.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/dompurify/3.0.6/purify.min.js"></script>
+
+<style>
+  :root {
+    --terracotta: #c1541c;
+    --terracotta-dark: #9e4014;
+    --cream: #fdf6ec;
+    --cream-dark: #f3e6d3;
+    --charcoal: #2b2420;
+    --gold: #d9a441;
+    --white: #ffffff;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Segoe UI', system-ui, sans-serif;
+    background: linear-gradient(135deg, var(--cream) 0%, var(--cream-dark) 100%);
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+  }
+
+  .chat-container {
+    width: 100%;
+    max-width: 720px;
+    height: 88vh;
+    background: var(--white);
+    border-radius: 18px;
+    box-shadow: 0 12px 40px rgba(43, 36, 32, 0.18);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  .chat-header {
+    background: linear-gradient(120deg, var(--terracotta), var(--terracotta-dark));
+    color: var(--white);
+    padding: 18px 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .chat-header .title {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 1.25rem;
+    font-weight: 700;
+  }
+
+  .chat-header .subtitle {
+    font-size: 0.8rem;
+    opacity: 0.85;
+    font-weight: 400;
+    margin-top: 2px;
+  }
+
+  .clear-btn {
+    background: rgba(255,255,255,0.15);
+    border: 1px solid rgba(255,255,255,0.4);
+    color: var(--white);
+    padding: 6px 14px;
+    border-radius: 20px;
+    cursor: pointer;
+    font-size: 0.8rem;
+    transition: background 0.2s;
+  }
+  .clear-btn:hover { background: rgba(255,255,255,0.3); }
+
+  .chat-messages {
+    flex: 1;
+    overflow-y: auto;
+    padding: 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    background: var(--cream);
+  }
+
+  .message {
+    max-width: 78%;
+    padding: 12px 16px;
+    border-radius: 16px;
+    line-height: 1.5;
+    font-size: 0.95rem;
+    animation: fadeIn 0.25s ease;
+  }
+
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(6px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .message.user {
+    align-self: flex-end;
+    background: var(--terracotta);
+    color: var(--white);
+    border-bottom-right-radius: 4px;
+  }
+
+  .message.bot {
+    align-self: flex-start;
+    background: var(--white);
+    color: var(--charcoal);
+    border: 1px solid var(--cream-dark);
+    border-bottom-left-radius: 4px;
+  }
+
+  .message.bot pre {
+    background: var(--cream-dark);
+    padding: 8px;
+    border-radius: 8px;
+    overflow-x: auto;
+  }
+
+  .message.bot code {
+    background: var(--cream-dark);
+    padding: 2px 5px;
+    border-radius: 4px;
+    font-size: 0.85em;
+  }
+
+  .message.bot ul, .message.bot ol { padding-left: 20px; margin: 6px 0; }
+
+  .message.welcome {
+    align-self: center;
+    background: var(--gold);
+    color: var(--charcoal);
+    text-align: center;
+    font-size: 0.88rem;
+    max-width: 90%;
+  }
+
+  .typing-indicator {
+    align-self: flex-start;
+    display: flex;
+    gap: 4px;
+    padding: 12px 16px;
+    background: var(--white);
+    border: 1px solid var(--cream-dark);
+    border-radius: 16px;
+  }
+
+  .typing-indicator span {
+    width: 7px;
+    height: 7px;
+    background: var(--terracotta);
+    border-radius: 50%;
+    animation: bounce 1.2s infinite;
+  }
+  .typing-indicator span:nth-child(2) { animation-delay: 0.15s; }
+  .typing-indicator span:nth-child(3) { animation-delay: 0.3s; }
+
+  @keyframes bounce {
+    0%, 60%, 100% { transform: translateY(0); opacity: 0.6; }
+    30% { transform: translateY(-6px); opacity: 1; }
+  }
+
+  .chat-input-area {
+    display: flex;
+    gap: 10px;
+    padding: 16px 20px;
+    background: var(--white);
+    border-top: 1px solid var(--cream-dark);
+  }
+
+  #userInput {
+    flex: 1;
+    padding: 12px 16px;
+    border: 1.5px solid var(--cream-dark);
+    border-radius: 24px;
+    font-size: 0.95rem;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+  #userInput:focus { border-color: var(--terracotta); }
+
+  #sendBtn {
+    background: var(--terracotta);
+    color: var(--white);
+    border: none;
+    width: 46px;
+    height: 46px;
+    border-radius: 50%;
+    cursor: pointer;
+    font-size: 1.1rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: background 0.2s, transform 0.1s;
+  }
+  #sendBtn:hover { background: var(--terracotta-dark); }
+  #sendBtn:active { transform: scale(0.94); }
+  #sendBtn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+  .chat-messages::-webkit-scrollbar { width: 6px; }
+  .chat-messages::-webkit-scrollbar-thumb { background: var(--gold); border-radius: 10px; }
+</style>
+</head>
+<body>
+
+<div class="chat-container">
+  <div class="chat-header">
+    <div>
+      <div class="title">👨‍🍳 Chef Assistant AI</div>
+      <div class="subtitle">Your kitchen &amp; recipe companion</div>
+    </div>
+    <button class="clear-btn" id="clearBtn">Clear Chat</button>
+  </div>
+
+  <div class="chat-messages" id="chatMessages">
+    <div class="message welcome">
+      🍳 Hi! I'm Chef Assistant AI. Ask me about recipes, ingredients, cooking techniques, or meal planning!
+    </div>
+  </div>
+
+  <div class="chat-input-area">
+    <input type="text" id="userInput" placeholder="Ask about a recipe, ingredient, or cooking tip..." autocomplete="off">
+    <button id="sendBtn">➤</button>
+  </div>
+</div>
+
+<script>
+  const chatMessages = document.getElementById('chatMessages');
+  const userInput = document.getElementById('userInput');
+  const sendBtn = document.getElementById('sendBtn');
+  const clearBtn = document.getElementById('clearBtn');
+
+  function addMessage(text, sender) {
+    const div = document.createElement('div');
+    div.classList.add('message', sender);
+    if (sender === 'bot') {
+      const rawHtml = marked.parse(text);
+      div.innerHTML = DOMPurify.sanitize(rawHtml);
+    } else {
+      div.textContent = text;
+    }
+    chatMessages.appendChild(div);
+    chatMessages.scrollTop = chatMessages.scrollHeight;
+    return div;
+  }
+
+  function showTyping() {
+    const div = document.createElement('div');
+    div.classList.add('typing-indicator');
+    div.id = 'typingIndicator';
+    div.innerHTML = '<span></span><span></span><span></span>';
+    chatMessages.appendChild(div);
+    chatMessages.scrollTop = chatMessages.scrollHeight;
+  }
+
+  function hideTyping() {
+    const el = document.getElementById('typingIndicator');
+    if (el) el.remove();
+  }
+
+  async function sendMessage() {
+    const message = userInput.value.trim();
+    if (!message) return;
+
+    addMessage(message, 'user');
+    userInput.value = '';
+    sendBtn.disabled = true;
+    showTyping();
+
+    try {
+      const res = await fetch('/chat', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ message })
+      });
+      const data = await res.json();
+      hideTyping();
+
+      if (data.error) {
+        addMessage("⚠️ " + data.error, 'bot');
+      } else {
+        addMessage(data.reply, 'bot');
+      }
+    } catch (err) {
+      hideTyping();
+      addMessage("⚠️ Network error. Please try again.", 'bot');
+    } finally {
+      sendBtn.disabled = false;
+      userInput.focus();
+    }
+  }
+
+  sendBtn.addEventListener('click', sendMessage);
+  userInput.addEventListener('keypress', (e) => {
+    if (e.key === 'Enter') sendMessage();
+  });
+
+  clearBtn.addEventListener('click', async () => {
+    await fetch('/clear', { method: 'POST' });
+    chatMessages.innerHTML = '<div class="message welcome">🍳 Chat cleared! Ask me anything about cooking.</div>';
+  });
+</script>
+
+</body>
+</html>
